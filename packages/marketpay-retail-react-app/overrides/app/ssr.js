@@ -367,7 +367,12 @@ const {handler} = runtime.createHandler(options, (app) => {
                 'storage.googleapis.com',
                 // Connect to Google Cloud APIs
                 'maps.googleapis.com',
-                'places.googleapis.com'
+                'places.googleapis.com',
+                // MarketPay Checkout API JS handlers (Apple Pay)
+                '*.altapaysecure.com',
+                '*.market-pay.com',
+                // Apple Pay JS SDK, loaded by the MarketPay Apple Pay handler
+                'applepay.cdn-apple.com'
             ],
             'connect-src': [
                 // Connect to Einstein APIs
@@ -378,7 +383,10 @@ const {handler} = runtime.createHandler(options, (app) => {
                 'maps.googleapis.com',
                 'places.googleapis.com',
                 // Connect to SCRT2 URLs
-                '*.salesforce-scrt.com'
+                '*.salesforce-scrt.com',
+                // MarketPay Checkout API (Apple Pay)
+                '*.altapaysecure.com',
+                '*.market-pay.com'
             ],
             'frame-src': [
                 // Allow frames from Salesforce site.com (Needed for MIAW)
