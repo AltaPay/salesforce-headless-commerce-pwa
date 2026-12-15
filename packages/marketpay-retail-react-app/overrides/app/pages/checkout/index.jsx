@@ -5,6 +5,7 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import React, {useEffect, useState} from 'react'
+import PropTypes from 'prop-types'
 import {FormattedMessage, useIntl} from 'react-intl'
 import {
     Alert,
@@ -44,8 +45,10 @@ import {getConfig} from '@salesforce/pwa-kit-runtime/utils/ssr-config'
 import {useMultiship} from '@salesforce/retail-react-app/app/hooks/use-multiship'
 import {GoogleAPIProvider} from '@salesforce/retail-react-app/app/pages/checkout/util/google-api-provider'
 import {extractRedirectUrl} from 'marketpay-salesforce-pwa'
+import MarketPayApplePay from '../../components/marketpay-apple-pay'
+import {extractWalletData} from '../../utils/marketpay-applepay'
 
-const Checkout = () => {
+const Checkout = ({onWalletOrder}) => {
     const {formatMessage} = useIntl()
     const navigate = useNavigation()
     const {step} = useCheckout()
@@ -94,8 +97,12 @@ const Checkout = () => {
             })
 
             const marketPayPaymentURL = extractRedirectUrl(order)
+            const wallet = extractWalletData(order)
             if (marketPayPaymentURL) {
                 window.location.href = marketPayPaymentURL
+            } else if (wallet) {
+                // Apple Pay: the payment is started in the browser, not by a redirect
+                onWalletOrder({order, wallet})
             } else {
                 navigate(`/checkout/confirmation/${order.orderNo}`)
             }
@@ -215,6 +222,11 @@ const Checkout = () => {
     )
 }
 
+Checkout.propTypes = {
+    /** Called with {order, wallet} when the order needs an in-browser (Apple Pay) payment step */
+    onWalletOrder: PropTypes.func.isRequired
+}
+
 const CheckoutContainer = () => {
     const {data: customer} = useCurrentCustomer()
     const {data: basket} = useCurrentBasket()
@@ -222,6 +234,9 @@ const CheckoutContainer = () => {
     const removeItemFromBasketMutation = useShopperBasketsMutation('removeItemFromBasket')
     const toast = useToast()
     const [isDeletingUnavailableItem, setIsDeletingUnavailableItem] = useState(false)
+    // Kept here (not in Checkout) because the basket is gone once the order is created, which
+    // swaps the page for the skeleton below.
+    const [walletOrder, setWalletOrder] = useState()
 
     const handleRemoveItem = async (product) => {
         await removeItemFromBasketMutation.mutateAsync(
@@ -255,6 +270,10 @@ const CheckoutContainer = () => {
         setIsDeletingUnavailableItem(false)
     }
 
+    if (walletOrder) {
+        return <MarketPayApplePay order={walletOrder.order} wallet={walletOrder.wallet} />
+    }
+
     if (!customer || !customer.customerId || !basket || !basket.basketId) {
         return <CheckoutSkeleton />
     }
@@ -263,7 +282,7 @@ const CheckoutContainer = () => {
         <CheckoutProvider>
             {isDeletingUnavailableItem && <LoadingSpinner wrapperStyles={{height: '100vh'}} />}
             <GoogleAPIProvider>
-                <Checkout />
+                <Checkout onWalletOrder={setWalletOrder} />
             </GoogleAPIProvider>
             <UnavailableProductConfirmationModal
                 productItems={basket?.productItems}
