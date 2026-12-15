@@ -23,6 +23,7 @@ import {LockIcon} from '@salesforce/retail-react-app/app/components/icons'
 import CreditCardFields from '@salesforce/retail-react-app/app/components/forms/credit-card-fields'
 import {useCurrency} from '@salesforce/retail-react-app/app/hooks'
 import {isMarketPayMethod, requiresCreditCardForm, findDefaultPaymentMethod} from 'marketpay-salesforce-pwa'
+import {isApplePayMethodId} from '../../../utils/marketpay-applepay'
 
 const PaymentForm = ({form, onPaymentMethodSelect, onSubmit}) => {
     const {formatMessage} = useIntl()
@@ -143,7 +144,7 @@ const PaymentForm = ({form, onPaymentMethodSelect, onSubmit}) => {
                                             )}
 
                                             {/* MarketPay methods - show info message, no form fields needed */}
-                                            {isSelected && isMarketPay && (
+                                            {isSelected && isMarketPay && !isApplePayMethodId(method.id) && (
                                                 <Box p={[4, 4, 6]} bg="blue.50" borderBottom="1px solid" borderColor="gray.100">
                                                     <Text fontSize="sm" color="gray.700">
                                                         <FormattedMessage
